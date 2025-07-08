@@ -121,6 +121,41 @@ app.get("/users/:email", async (req, res) => {
 });
 
 // POST new post (limit non-members to 5)
+// app.post("/posts", async (req, res) => {
+//   try {
+//     const post = req.body;
+//     const user = await usersCollection.findOne({ email: post.authorEmail });
+//     const isMember = user?.role === "member";
+
+//     if (!isMember) {
+//       const postCount = await postsCollection.countDocuments({
+//         authorEmail: post.authorEmail,
+//       });
+
+//       if (postCount >= 5) {
+//         return res.status(403).json({
+//           success: false,
+//           message: "Post limit reached. Become a member to post more.",
+//         });
+//       }
+//     }
+
+//     const result = await postsCollection.insertOne({
+//       ...post,
+//       tag: post.tag.value,
+//       createdAt: new Date().toISOString(),
+//       upVote: 0,
+//       downVote: 0,
+//     });
+
+//     res.json({ success: true, insertedId: result.insertedId });
+//   } catch (err) {
+//     console.error("Post creation error:", err);
+//     res.status(500).json({ success: false, message: "Failed to create post" });
+//   }
+// });
+
+
 app.post("/posts", async (req, res) => {
   try {
     const post = req.body;
@@ -142,7 +177,8 @@ app.post("/posts", async (req, res) => {
 
     const result = await postsCollection.insertOne({
       ...post,
-      tag: post.tag.value,
+      // Remove .value since the tag is already a string
+      tag: post.tag, 
       createdAt: new Date().toISOString(),
       upVote: 0,
       downVote: 0,
@@ -154,7 +190,6 @@ app.post("/posts", async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to create post" });
   }
 });
-
 // Count posts by user
 app.get("/posts/count", async (req, res) => {
   try {
@@ -191,6 +226,51 @@ app.get("/posts/recent", async (req, res) => {
   } catch (error) {
     console.error("Error fetching recent posts:", error);
     res.status(500).json({ message: "Failed to fetch posts" });
+  }
+});
+
+
+// get all posts
+// GET all posts sorted by newest
+app.get("/posts", async (req, res) => {
+  try {
+    const posts = await postsCollection
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+    res.json(posts);
+  } catch (err) {
+    console.error("Failed to fetch posts:", err);
+    res.status(500).json({ message: "Failed to fetch posts" });
+  }
+});
+// get tags
+app.get("/tags", async (req, res) => {
+  try {
+    const tags = await postsCollection.distinct("tag");
+    res.json(tags);
+  } catch (err) {
+    console.error("Error fetching tags:", err);
+    res.status(500).json({ message: "Failed to fetch tags" });
+  }
+});
+// search by tags
+
+// Search posts by tag keyword (case-insensitive)
+app.get("/posts/search", async (req, res) => {
+  const keyword = req.query.keyword;
+  if (!keyword) return res.status(400).json({ message: "Keyword is required" });
+
+  try {
+    const posts = await postsCollection
+      .find({ tag: { $regex: keyword, $options: "i" } })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    res.json(posts);
+  } catch (err) {
+    console.error("Search error:", err);
+    res.status(500).json({ message: "Failed to search posts" });
   }
 });
 
