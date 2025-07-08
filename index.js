@@ -171,6 +171,29 @@ app.get("/posts/count", async (req, res) => {
   }
 });
 
+
+// my profile
+// Get 3 recent posts of a user
+app.get("/posts/recent", async (req, res) => {
+  const { email, limit = 3 } = req.query;
+  if (!email) {
+    return res.status(400).json({ message: "Email is required" });
+  }
+
+  try {
+    const posts = await postsCollection
+      .find({ authorEmail: email })
+      .sort({ createdAt: -1 })
+      .limit(parseInt(limit))
+      .toArray();
+
+    res.json(posts);
+  } catch (error) {
+    console.error("Error fetching recent posts:", error);
+    res.status(500).json({ message: "Failed to fetch posts" });
+  }
+});
+
 async function startServer() {
   try {
     await connectDB();
