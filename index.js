@@ -24,12 +24,32 @@ async function connectDB() {
 }
 
 // user save tp db
+// app.post("/users", async (req, res) => {
+//   const user = req.body;
+
+//   const result = await usersCollection.insertOne(user);
+//   res.send(result);
+// });
+
 app.post("/users", async (req, res) => {
   const user = req.body;
 
-  const result = await usersCollection.insertOne(user);
-  res.send(result);
+  try {
+    // 1. Check if user already exists
+    const existingUser = await usersCollection.findOne({ email: user.email });
+    if (existingUser) {
+      return res.status(409).json({ success: false, message: "User already exists" });
+    }
+
+    // 2. Insert if not exists
+    const result = await usersCollection.insertOne(user);
+    res.send({ success: true, insertedId: result.insertedId });
+  } catch (error) {
+    console.error("User insert error:", error);
+    res.status(500).json({ success: false, message: "Failed to save user" });
+  }
 });
+
 
 // Create Payment Intent
 app.post("/create-payment-intent", async (req, res) => {
@@ -49,11 +69,13 @@ app.post("/create-payment-intent", async (req, res) => {
 // PATCH user to become member
 app.patch("/users/:email", async (req, res) => {
   const email = req.params.email;
+ 
   try {
     const updateResult = await usersCollection.updateOne(
       { email },
       { $set: { role: "member", badge: "Gold" } }
     );
+   
     if (updateResult.modifiedCount > 0) {
       res.json({ success: true, message: "Membership updated" });
     } else {
@@ -63,6 +85,24 @@ app.patch("/users/:email", async (req, res) => {
     res.status(500).json({ success: false, message: "Update failed" });
   }
 });
+
+// app.patch("/users/:email", async (req, res) => {
+//   const email = req.params.email.toLowerCase(); // Normalize
+//   console.log("Updating email:", email); // Debug log
+
+//   const updateResult = await usersCollection.updateOne(
+//     { email },
+//     { $set: { role: "member", badge: "Gold" } }
+//   );
+
+//   if (updateResult.modifiedCount > 0) {
+//     res.json({ success: true, message: "Membership updated" });
+//   } else {
+//     res.status(404).json({ success: false, message: "User not found" });
+//   }
+// });
+
+
 
 // GET user info
 app.get("/users/:email", async (req, res) => {
