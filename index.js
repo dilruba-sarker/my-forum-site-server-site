@@ -186,6 +186,16 @@ app.get("/posts", async (req, res) => {
     res.status(500).json({ message: "Failed to fetch posts" });
   }
 });
+// get all post
+app.get("/posts/user/:email", async (req, res) => {
+  try {
+    const email = req.params.email;
+    const posts = await postsCollection.find({ authorEmail: email }).toArray();
+    res.send(posts);
+  } catch (err) {
+    res.status(500).send({ error: "Failed to fetch user posts" });
+  }
+});
 
 // Get tags
 app.get("/tags", async (req, res) => {
@@ -412,6 +422,54 @@ app.post("/posts/:id/comments", async (req, res) => {
     res.status(500).json({ message: "Failed to add comment" });
   }
 });
+
+// count comments
+
+
+// GET /comments/count/:postId
+app.get("/comments/count/:postId", async (req, res) => {
+  const postId = req.params.postId;
+
+  try {
+    const count = await commentsCollection.countDocuments({
+      postId: new ObjectId(postId),
+    });
+  
+    res.json({ count });
+  } catch (error) {
+    res.status(500).json({ error: "Invalid Post ID or Server Error" });
+  }
+});
+
+// report
+// POST /comments/report
+// POST /comments/:commentId/report
+app.post("/comments/:commentId/report", async (req, res) => {
+  const commentId = req.params.commentId;
+  const { feedback } = req.body;
+
+  if (!feedback) {
+    return res.status(400).json({ error: "Feedback is required" });
+  }
+
+  try {
+    const result = await db
+      .collection("comments")
+      .updateOne(
+        { _id: new ObjectId(commentId) },
+        { $set: { reported: true, feedback: feedback } }
+      );
+
+    if (result.modifiedCount > 0) {
+      res.status(200).json({ message: "Comment reported successfully" });
+    } else {
+      res.status(404).json({ error: "Comment not found" });
+    }
+  } catch (error) {
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
 
 async function startServer() {
   try {
