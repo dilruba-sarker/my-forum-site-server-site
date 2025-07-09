@@ -14,7 +14,7 @@ app.use(express.json());
 const uri = `mongodb+srv://${process.env.USER_DB}:${process.env.USER_PASS}@cluster0.frjb7.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 const client = new MongoClient(uri, { serverApi: ServerApiVersion.v1 });
 
-let postsCollection, usersCollection,commentsCollection,tagsCollection;;
+let postsCollection, usersCollection,commentsCollection,tagsCollection,announCollection;
 
 async function connectDB() {
   await client.connect();
@@ -23,6 +23,7 @@ async function connectDB() {
   usersCollection = db.collection("users");
     commentsCollection = db.collection("comments");
     tagsCollection = db.collection("tags");
+    announCollection = db.collection("announcements");
 }
 
 // User registration
@@ -42,6 +43,19 @@ app.post("/users", async (req, res) => {
     res.status(500).json({ success: false, message: "Failed to save user" });
   }
 });
+// announCollection
+app.post("/announcements", async (req, res) => {
+  try {
+    const announcement = req.body;
+    announcement.createdAt = new Date().toISOString();
+    const result = await announCollection.insertOne(announcement);
+    res.json({ success: true, insertedId: result.insertedId });
+  } catch (err) {
+    console.error("Add announcement error:", err);
+    res.status(500).json({ success: false, message: "Failed to add announcement" });
+  }
+});
+
 // tags post
 
 app.post("/tags", async (req, res) => {
@@ -62,6 +76,18 @@ app.post("/tags", async (req, res) => {
   }
 });
 
+// get annauncement
+app.get("/announcements", async (req, res) => {
+  try {
+    const announcements = await announCollection
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+    res.json(announcements);
+  } catch (err) {
+    res.status(500).json({ message: "Failed to fetch announcements" });
+  }
+});
 
 // Get all tags
 app.get("/tags", async (req, res) => {
