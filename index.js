@@ -14,7 +14,7 @@ app.use(express.json());
 const uri = `mongodb+srv://${process.env.USER_DB}:${process.env.USER_PASS}@cluster0.frjb7.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 const client = new MongoClient(uri, { serverApi: ServerApiVersion.v1 });
 
-let postsCollection, usersCollection,commentsCollection;;
+let postsCollection, usersCollection,commentsCollection,tagsCollection;;
 
 async function connectDB() {
   await client.connect();
@@ -22,6 +22,7 @@ async function connectDB() {
   postsCollection = db.collection("add-posts");
   usersCollection = db.collection("users");
     commentsCollection = db.collection("comments");
+    tagsCollection = db.collection("tags");
 }
 
 // User registration
@@ -29,16 +30,49 @@ app.post("/users", async (req, res) => {
   const user = req.body;
 
   try {
-    const existingUser = await usersCollection.findOne({ email: user.email });
-    if (existingUser) {
-      return res.status(409).json({ success: false, message: "User already exists" });
-    }
+    // const existingUser = await usersCollection.findOne({ email: user.email });
+    // if (existingUser) {
+    //   return res.status(409).json({ success: false, message: "User already exists" });
+    // }
 
     const result = await usersCollection.insertOne(user);
     res.send({ success: true, insertedId: result.insertedId });
   } catch (error) {
     console.error("User insert error:", error);
     res.status(500).json({ success: false, message: "Failed to save user" });
+  }
+});
+// tags post
+
+app.post("/tags", async (req, res) => {
+  try {
+    const { name } = req.body;
+    if (!name) return res.status(400).json({ message: "Tag name is required" });
+
+    const existing = await tagsCollection.findOne({ name });
+    if (existing) {
+      return res.status(409).json({ message: "Tag already exists" });
+    }
+
+    const result = await tagsCollection.insertOne({ name });
+    res.status(201).json({ success: true, insertedId: result.insertedId });
+  } catch (err) {
+    console.error("Tag insert error:", err);
+    res.status(500).json({ message: "Failed to add tag" });
+  }
+});
+
+
+// Get all tags
+app.get("/tags", async (req, res) => {
+  try {
+    const tags = await tagsCollection.find({}).sort({ createdAt: -1 }).toArray();
+
+    
+    res.json(tags);
+  } catch (err) {
+    console.error("Failed to fetch tags:", err);
+    res.status(500).json({ message: "Server error" });
   }
 });
 
@@ -77,6 +111,59 @@ app.patch("/users/:email", async (req, res) => {
   }
 });
 
+
+// get all
+app.get("/users/all", async (req, res) => {
+  try {
+    const search = req.query.search;
+
+    const query = search
+      ? { displayName: { $regex: search, $options: "i" } }
+      : {};
+
+    const users = await usersCollection
+      .find(query)
+      .project({ password: 0 }) // exclude password if any
+      .toArray();
+
+    res.json(users);
+
+  } catch (err) {
+    console.error("Failed to fetch users:", err);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+
+// GET /admin/stats
+app.get("/admin/stats", async (req, res) => {
+  try {
+    const postCount = await postsCollection.estimatedDocumentCount();
+    const commentCount = await commentsCollection.estimatedDocumentCount();
+    const userCount = await usersCollection.estimatedDocumentCount();
+
+    res.json({ postCount, commentCount, userCount });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to fetch admin stats" });
+  }
+});
+
+
+// GET all reported comments with necessary info
+app.get("/admin/reported-comments", async (req, res) => {
+  try {
+    const reportedComments = await commentsCollection
+      .find({ reported: true })
+      .sort({ reportedAt: -1 }) // newest reported first
+      .toArray();
+
+    res.json(reportedComments);
+  } catch (error) {
+    console.error("Failed to fetch reported comments:", error);
+    res.status(500).json({ message: "Failed to get reported comments" });
+  }
+});
+
 // GET user info
 app.get("/users/:email", async (req, res) => {
   const email = req.params.email;
@@ -92,13 +179,40 @@ app.get("/users/:email", async (req, res) => {
     res.status(500).json({ message: "Failed to get user info" });
   }
 });
+// get user role
+
+// GET /users/role/:email
+app.get("/users/role/:email", async (req, res) => {
+  const email = req.params.email;
+
+  if (!email) {
+    return res.status(400).json({ success: false, message: "Email is required" });
+  }
+
+  try {
+    const user = await usersCollection.findOne(
+      { email },
+      { projection: { role: 1, _id: 0 } }
+    );
+
+    if (!user) {
+      return res.status(404).json({ success: false, message: "User not found" });
+    }
+
+    res.json({ success: true, role: user.role || "user" });
+  } catch (error) {
+    console.error("Error fetching user role:", error);
+    res.status(500).json({ success: false, message: "Failed to fetch user role" });
+  }
+});
 
 // POST new post (limit non-members to 5)
 app.post("/posts", async (req, res) => {
   try {
     const post = req.body;
     const user = await usersCollection.findOne({ email: post.authorEmail });
-    const isMember = user?.role === "member";
+    const isMember = user?.role === "member" || user?.role === 'admin';
+    // if (user.role !== 'member' && user.role !== 'admin' && userPostCount >= 5)
 
     if (!isMember) {
       const postCount = await postsCollection.countDocuments({
@@ -453,12 +567,16 @@ app.post("/comments/:commentId/report", async (req, res) => {
   }
 
   try {
-    const result = await db
-      .collection("comments")
-      .updateOne(
-        { _id: new ObjectId(commentId) },
-        { $set: { reported: true, feedback: feedback } }
-      );
+    const result = await commentsCollection.updateOne(
+      { _id: new ObjectId(commentId) },
+      {
+        $set: {
+          reported: true,
+          feedback,
+          reportedAt: new Date(),
+        },
+      }
+    );
 
     if (result.modifiedCount > 0) {
       res.status(200).json({ message: "Comment reported successfully" });
@@ -466,10 +584,56 @@ app.post("/comments/:commentId/report", async (req, res) => {
       res.status(404).json({ error: "Comment not found" });
     }
   } catch (error) {
+    e
     res.status(500).json({ error: "Internal Server Error" });
   }
 });
 
+// get all users to make admin
+
+
+app.patch("/users/make-admin/:email", async (req, res) => {
+  const email = req.params.email;
+  try {
+    const result = await usersCollection.updateOne(
+      { email },
+      { $set: { role: "admin" } }
+    );
+
+    if (result.modifiedCount === 0) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    res.json({ success: true, message: "User promoted to admin" });
+  } catch (err) {
+    res.status(500).json({ message: "Failed to update role" });
+  }
+});
+
+// PATCH: Accept a report (keep comment, clear report)
+app.patch("/admin/comments/accept/:id", async (req, res) => {
+  const id = req.params.id;
+  try {
+    const result = await commentsCollection.updateOne(
+      { _id: new ObjectId(id) },
+      { $unset: { reported: "", feedback: "", reportedAt: "" } }
+    );
+    res.json({ success: true, modifiedCount: result.modifiedCount });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Accept failed" });
+  }
+});
+
+// DELETE: Reject a report (remove comment)
+app.delete("/admin/comments/reject/:id", async (req, res) => {
+  const id = req.params.id;
+  try {
+    const result = await commentsCollection.deleteOne({ _id: new ObjectId(id) });
+    res.json({ success: true, deletedCount: result.deletedCount });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Reject failed" });
+  }
+});
 
 async function startServer() {
   try {
