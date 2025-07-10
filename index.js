@@ -1,9 +1,38 @@
 
 require("dotenv").config();
+const admin = require("firebase-admin");
 const express = require("express");
 const cors = require("cors");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+
+
+
+var serviceAccount = require("./social-forum.json");
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+//  const verifyToken = async (req, res, next) => {
+//   const authHeader = req.headers.authorization;
+// console.log("ok", authHeader)
+//   if (!authHeader?.startsWith("Bearer ")) {
+//     return res.status(401).json({ message: "Unauthorized" });
+//   }
+
+//   const token = authHeader.split(" ")[1];
+
+//   try {
+//     const decoded = await admin.auth().verifyIdToken(token);
+//     req.user = decoded; // user info like uid, email
+//     next();
+//   } catch (error) {
+//     console.error("Token verification error:", error.message);
+//     return res.status(403).json({ message: "Forbidden" });
+//   }
+// };
+
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -45,6 +74,7 @@ app.post("/users", async (req, res) => {
 });
 // announCollection
 app.post("/announcements", async (req, res) => {
+  
   try {
     const announcement = req.body;
     announcement.createdAt = new Date().toISOString();
@@ -78,8 +108,10 @@ app.post("/tags", async (req, res) => {
 
 // get annauncement
 app.get("/announcements", async (req, res) => {
+  
   try {
     const announcements = await announCollection
+  
       .find({})
       .sort({ createdAt: -1 })
       .toArray();
@@ -91,6 +123,7 @@ app.get("/announcements", async (req, res) => {
 
 // Get all tags
 app.get("/tags", async (req, res) => {
+ console.log("tag tiken", req.headers)
   try {
     const tags = await tagsCollection.find({}).sort({ createdAt: -1 }).toArray();
 

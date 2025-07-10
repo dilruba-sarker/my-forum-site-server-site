@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "social-forum-83088",
+  "private_key_id": "3bf6ebd357201844618adf758df14661a54870b9",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQDWsnQbJQfE6liX\nNz2aFGffD6cGeC5LI2OeQXTeu+ejp28OJpMTasxg5d7rtr2rHQ91eM21FeBxobfB\nDUdqIrWr3AdworQefkxdShxRZgb7rK7R65lQJbAEfVhtp7uc9zjtnlqRqyyo0WX+\nC/9X0QUCFzsWnoFUwyadZftyhlv20vdlpkS9TQU/Tuzl+u3AICkmcS48FLuODpds\nla31yFJor58ZTlhIHTpGGcESMeg2z3+wT7sdCgeKKPIWES7d6hbnhD5EV9af2MBr\nODrC2KWBOcKjuzbiMemZ2lgvGU03g5fR9ptkMtbAdB2n4s3szitMsb72IOgoooGf\nwpwsm2HvAgMBAAECggEAEtk+S3CU0TtBsjgUHTk6MhS0G5bkrMDbatyURhNF4tHW\np7qU1Vkq8dbWG07C/m+VGKfiZ2N95BWU7Eq3wLmk+Wsq7z7zHgcFU6taxEqqXxRp\n992XOB7jtRrMCKFEXb0JyNKxYNiGTMviO5hFP106WbsJ+18vCFUzSESlYdVdFyFR\n+FEvakOWA8yLvB5v5HzD3ZRUSuHSB2J2vti8WoT1EEIsgsjAyEn/iIqHSu/vIUi2\np8ZyNwBgs9IJIwBbMDZR2Npis7cDW7kp88OuVgGRpQmi5FQV67INc/OOulXRYU6h\n0JupSeSmV1qQxOIIps4JiSx9i6RTIRBcWdIZFFYnAQKBgQDuJ2jQVoXwC3RfIEN8\nZh9E2265Y1vhzrgkyC93e5dzPmq98kxzfUfPTLeYBfgrX6XflUKepXptNSftJfRQ\n+WW128B19MsBums9N0JVqAjnzr8b0UJlawo0qfOSlRbX6i6o8Y0JPK5wPDcyGaN8\ncJR05ZxO8vzCY7jOXiXl/XQzIwKBgQDmyRAeUkii+DmK0u64skkiVnZpxqcMT16B\nG09cWRmuqoQ9eqKf+ei345QkrO+t1hoJlntL2dSZbvARq6HuPbj33RbYe/e6uAVS\ngM8S8oWlxKEGvBevlrGNFpV+7qqD71wyrvnudFoaYOMk0S8N43A6o1PJNS0HoSma\nB3KUlLRYxQKBgQCS6DaMxcLLZ5V6lKFsnGZPiHjN3U+xhF4tOlulfdTX3znjQBMO\n7socQzvBiHUk9FSTDjTRPky+Dxs4+7+xL5chTpRzbvTHdSJv2aWOxx/vNqbG1xf5\nDcV25Rt+YX9841WzG4Yfm5ITY+G8gvpJafz5+yWnwdZPZ0p56rPAIs/KNwKBgDDH\ndpyyD6BCjwcEpmhrZoHXfJfG4S/85qCrQQ7n1kHQ0Lqd3RmrHMEhXQKTeuVnR4GX\nSOAzXng/toZFnKhaa2oYVOfU6/uPQbC6gQokMJNlCBQAVZFLbKPBjj+R+oCAayBb\nU4BPH2xL5ja18BgjZmk+dEsm7imaqsxfnpxBAg1xAoGBANs0FKa1TFASPIWFS47j\nLCL7rAZwaUNrgp3uVDjq0Z8cwvch6tkLtgKZGlJZZa/MulwD3uH2ENwIwh3YDBeG\nZR2FukL4wtxMTdvPF/BZ4Zc1KjU8jefPiqICdy2GyxMnTomelLYh89p3lZ+5GArZ\nusZCQrPZwJEKCFhcD5H2sjeC\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk-fbsvc@social-forum-83088.iam.gserviceaccount.com",
+  "client_id": "102528626639079199619",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/firebase-adminsdk-fbsvc%40social-forum-83088.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
