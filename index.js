@@ -123,7 +123,7 @@ app.get("/announcements", async (req, res) => {
 
 // Get all tags
 app.get("/tags", async (req, res) => {
- console.log("tag tiken", req.headers)
+//  console.log("tag tiken", req.headers)
   try {
     const tags = await tagsCollection.find({}).sort({ createdAt: -1 }).toArray();
 
