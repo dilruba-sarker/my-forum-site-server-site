@@ -339,11 +339,40 @@ app.get("/posts/recent", async (req, res) => {
 });
 
 // GET all posts sorted by newest
+// app.get("/posts", async (req, res) => {
+//   try {
+//     const posts = await postsCollection
+//       .find({})
+//       .sort({ createdAt: -1 })
+//       .toArray();
+
+//     const normalizedPosts = posts.map((post) => ({
+//       ...post,
+//       _id: post._id.toString(),
+//       upVote: parseInt(post.upVote) || 0,
+//       downVote: parseInt(post.downVote) || 0,
+//     }));
+
+//     res.json(normalizedPosts);
+//   } catch (err) {
+//     console.error("Failed to fetch posts:", err);
+//     res.status(500).json({ message: "Failed to fetch posts" });
+//   }
+// });
+
+// GET all posts with pagination
 app.get("/posts", async (req, res) => {
   try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const skip = (page - 1) * limit;
+
+    const total = await postsCollection.countDocuments();
     const posts = await postsCollection
       .find({})
       .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
       .toArray();
 
     const normalizedPosts = posts.map((post) => ({
@@ -353,12 +382,13 @@ app.get("/posts", async (req, res) => {
       downVote: parseInt(post.downVote) || 0,
     }));
 
-    res.json(normalizedPosts);
+    res.json({ posts: normalizedPosts, total });
   } catch (err) {
     console.error("Failed to fetch posts:", err);
     res.status(500).json({ message: "Failed to fetch posts" });
   }
 });
+
 // get all post
 app.get("/posts/user/:email", async (req, res) => {
   try {
@@ -382,17 +412,49 @@ app.get("/tags", async (req, res) => {
 });
 
 // Search posts by tag keyword (case-insensitive)
+// app.get("/posts/search", async (req, res) => {
+//   const keyword = req.query.keyword;
+//   if (!keyword) return res.status(400).json({ message: "Keyword is required" });
+
+//   try {
+//     const posts = await postsCollection
+//       .find({ tag: { $regex: keyword, $options: "i" } })
+//       .sort({ createdAt: -1 })
+//       .toArray();
+
+//     res.json(posts);
+//   } catch (err) {
+//     console.error("Search error:", err);
+//     res.status(500).json({ message: "Failed to search posts" });
+//   }
+// });
 app.get("/posts/search", async (req, res) => {
   const keyword = req.query.keyword;
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 5;
+  const skip = (page - 1) * limit;
+
   if (!keyword) return res.status(400).json({ message: "Keyword is required" });
 
   try {
+    const query = { tag: { $regex: keyword, $options: "i" } };
+
+    const total = await postsCollection.countDocuments(query);
     const posts = await postsCollection
-      .find({ tag: { $regex: keyword, $options: "i" } })
+      .find(query)
       .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
       .toArray();
 
-    res.json(posts);
+    const normalizedPosts = posts.map((post) => ({
+      ...post,
+      _id: post._id.toString(),
+      upVote: parseInt(post.upVote) || 0,
+      downVote: parseInt(post.downVote) || 0,
+    }));
+
+    res.json({ posts: normalizedPosts, total });
   } catch (err) {
     console.error("Search error:", err);
     res.status(500).json({ message: "Failed to search posts" });
@@ -400,24 +462,73 @@ app.get("/posts/search", async (req, res) => {
 });
 
 // Popular posts endpoint - MUST BE BEFORE /posts/:id
+// app.get("/posts/popular", async (req, res) => {
+//   try {
+//     const popularPosts = await postsCollection.aggregate([
+//       {
+//         $addFields: {
+//           upVoteInt: {
+//             $cond: [
+//               { $isNumber: "$upVote" },
+//               "$upVote",
+//               { $toInt: "$upVote" }
+//             ]
+//           },
+//           downVoteInt: {
+//             $cond: [
+//               { $isNumber: "$downVote" },
+//               "$downVote",
+//               { $toInt: "$downVote" }
+//             ]
+//           }
+//         }
+//       },
+//       {
+//         $addFields: {
+//           voteDifference: { $subtract: ["$upVoteInt", "$downVoteInt"] }
+//         }
+//       },
+//       {
+//         $sort: { voteDifference: -1, createdAt: -1 }
+//       },
+//       {
+//         $project: {
+//           _id: { $toString: "$_id" },
+//           title: 1,
+//           description: 1,
+//           tag: 1,
+//           authorName: 1,
+//           authorEmail: 1,
+//           authorImage: 1,
+//           createdAt: 1,
+//           upVote: "$upVoteInt",
+//           downVote: "$downVoteInt",
+//           voteDifference: 1
+//         }
+//       }
+//     ]).toArray();
+
+//     res.json(popularPosts);
+//   } catch (err) {
+//     console.error("Error fetching popular posts:", err);
+//     res.status(500).json({ message: "Failed to fetch popular posts" });
+//   }
+// });
+
 app.get("/posts/popular", async (req, res) => {
   try {
-    const popularPosts = await postsCollection.aggregate([
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const skip = (page - 1) * limit;
+
+    const pipeline = [
       {
         $addFields: {
           upVoteInt: {
-            $cond: [
-              { $isNumber: "$upVote" },
-              "$upVote",
-              { $toInt: "$upVote" }
-            ]
+            $cond: [{ $isNumber: "$upVote" }, "$upVote", { $toInt: "$upVote" }]
           },
           downVoteInt: {
-            $cond: [
-              { $isNumber: "$downVote" },
-              "$downVote",
-              { $toInt: "$downVote" }
-            ]
+            $cond: [{ $isNumber: "$downVote" }, "$downVote", { $toInt: "$downVote" }]
           }
         }
       },
@@ -429,6 +540,8 @@ app.get("/posts/popular", async (req, res) => {
       {
         $sort: { voteDifference: -1, createdAt: -1 }
       },
+      { $skip: skip },
+      { $limit: limit },
       {
         $project: {
           _id: { $toString: "$_id" },
@@ -444,15 +557,17 @@ app.get("/posts/popular", async (req, res) => {
           voteDifference: 1
         }
       }
-    ]).toArray();
+    ];
 
-    res.json(popularPosts);
+    const total = await postsCollection.countDocuments();
+    const popularPosts = await postsCollection.aggregate(pipeline).toArray();
+
+    res.json({ posts: popularPosts, total });
   } catch (err) {
     console.error("Error fetching popular posts:", err);
     res.status(500).json({ message: "Failed to fetch popular posts" });
   }
 });
-
 
 // Get single post by ID - must be last since it uses dynamic :id route
 app.get("/posts/:id", async (req, res) => {
